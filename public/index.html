@@ -8,126 +8,31 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
     <style>
+        /* CSS Variables for Themes and Mobile Viewport */
         :root { --app-height: 100vh; }
-        .theme-matrix { --bg-main: #020202; --bg-side: #050c05; --text-main: #00ff41; --border-color: #008f11; }
-        .matrix-mode { background-color: var(--bg-main) !important; color: var(--text-main) !important; font-family: 'Courier New', Courier, monospace; }
-        .matrix-sidebar { background-color: var(--bg-side) !important; border-right: 1px solid var(--border-color); }
+        .theme-matrix { 
+            --bg-main: #020202; 
+            --bg-side: #050c05; 
+            --text-main: #00ff41; 
+            --border-color: #008f11; 
+        }
+        .matrix-mode { 
+            background-color: var(--bg-main) !important; 
+            color: var(--text-main) !important; 
+            font-family: 'Courier New', Courier, monospace; 
+        }
+        .matrix-sidebar { 
+            background-color: var(--bg-side) !important; 
+            border-right: 1px solid var(--border-color); 
+        }
+        /* Prevents mobile browser bar jumping */
         html, body { height: 100%; height: var(--app-height); overflow: hidden; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-100 font-sans transition-colors duration-300 flex h-full w-full overflow-hidden">
-
-    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-40 hidden md:hidden backdrop-blur-sm transition-opacity"></div>
-
-    <div id="sidebar" class="fixed md:relative inset-y-0 left-0 w-[80%] max-w-sm md:w-80 bg-gray-900 border-r border-gray-800 flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 z-50 h-full">
-        <div class="p-4 flex flex-col h-full overflow-y-auto">
-            <div class="flex items-center justify-between mb-6">
-                <h1 class="text-xl font-bold tracking-wider flex items-center gap-2"><i data-lucide="terminal" class="text-emerald-400"></i> NEXUS.AI</h1>
-                <button onclick="toggleSidebar()" class="md:hidden p-2 text-gray-400 hover:text-white rounded-lg bg-gray-800"><i data-lucide="x"></i></button>
-            </div>
-
-            <button onclick="createNewChat()" class="w-full flex items-center justify-between border border-dashed border-gray-700 hover:border-emerald-500 rounded-xl p-3 text-sm text-gray-300 hover:text-white transition mb-4">
-                <span class="flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4"></i> New Thread</span>
-            </button>
-            <div class="flex-1 overflow-y-auto space-y-1 pr-1" id="chatListContainer"></div>
-        </div>
-
-        <div class="p-4 border-t border-gray-800 bg-gray-950/50 space-y-3">
-            <div class="flex flex-col gap-2">
-                <span class="text-xs text-gray-400">Theme</span>
-                <select id="themeSelector" onchange="changeTheme(this.value)" class="bg-gray-800 border border-gray-700 rounded p-2 text-xs text-gray-200 focus:outline-none w-full">
-                    <option value="dark">Deep Obsidian</option><option value="matrix">Matrix Simulation</option><option value="light">Classic Light</option>
-                </select>
-            </div>
-            <button onclick="clearCurrentChatMemory()" class="w-full py-2.5 bg-red-950/40 hover:bg-red-900/60 border border-red-900 text-red-400 rounded-lg text-xs flex items-center justify-center gap-2 transition"><i data-lucide="trash-2" class="w-4 h-4"></i> Erase Memory</button>
-        </div>
-    </div>
-
-    <div class="flex-1 flex flex-col h-full bg-gray-950 relative w-full overflow-hidden" id="mainDisplay">
-        <header class="h-14 md:h-16 border-b border-gray-800 bg-gray-900/80 backdrop-blur-md flex items-center justify-between px-3 md:px-4 z-10 shrink-0">
-            <div class="flex items-center gap-2">
-                <button onclick="toggleSidebar()" class="p-2 text-gray-400 hover:text-white rounded-lg hover:bg-gray-800 transition md:hidden"><i data-lucide="menu" class="w-5 h-5"></i></button>
-                <div class="hidden md:flex bg-gray-950 p-1 rounded-xl border border-gray-800 text-xs">
-                    <button id="btn-standard" onclick="setPersonality('standard')" class="px-3 py-1.5 rounded-lg text-emerald-400 bg-gray-800">Standard</button>
-                    <button id="btn-architect" onclick="setPersonality('architect')" class="px-3 py-1.5 rounded-lg text-gray-400">Architect</button>
-                    <button id="btn-analyst" onclick="setPersonality('analyst')" class="px-3 py-1.5 rounded-lg text-gray-400">Analyst</button>
-                </div>
-                <select id="mobilePersonality" onchange="setPersonality(this.value)" class="md:hidden bg-gray-800 border border-gray-700 rounded p-1.5 text-xs text-emerald-400 focus:outline-none">
-                    <option value="standard">Standard</option><option value="architect">Architect</option><option value="analyst">Analyst</option>
-                </select>
-            </div>
-            <div class="flex items-center gap-1.5 md:gap-2">
-                <button id="toggleOptimize" onclick="toggleModifier('optimize')" class="p-2 md:px-3 md:py-1.5 rounded-lg border border-gray-800 text-xs flex items-center gap-1.5 text-gray-400"><i data-lucide="sparkles" class="w-4 h-4"></i> <span class="hidden md:inline">Optimize</span></button>
-                <button id="toggleMatrix" onclick="toggleModifier('matrix')" class="p-2 md:px-3 md:py-1.5 rounded-lg border border-gray-800 text-xs flex items-center gap-1.5 text-gray-400"><i data-lucide="layers" class="w-4 h-4"></i> <span class="hidden md:inline">Matrix Mode</span></button>
-            </div>
-        </header>
-
-        <div id="chatTimeline" class="flex-1 overflow-y-auto p-3 md:p-6 space-y-4 md:space-y-6 pb-24">
-            <div id="emptyState" class="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
-                <div class="w-12 h-12 md:w-16 md:h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400"><i data-lucide="cpu" class="w-6 h-6 md:w-8 md:h-8"></i></div>
-                <h2 class="text-xl md:text-2xl font-bold tracking-tight">Nexus Online</h2>
-                <p class="text-xs md:text-sm text-gray-400">Secure Backend Active. Ready to process.</p>
-            </div>
-        </div>
-
-        <footer class="absolute bottom-0 w-full p-2 md:p-4 bg-gradient-to-t from-gray-950 via-gray-950 to-transparent">
-            <div class="max-w-4xl mx-auto bg-gray-900 border border-gray-800 rounded-2xl p-1.5 md:p-2 shadow-2xl flex items-end gap-1.5 md:gap-2">
-                <textarea id="promptConsole" rows="1" placeholder="Message Nexus..." class="flex-1 bg-transparent border-0 resize-none py-3 px-2 text-sm text-gray-100 focus:outline-none max-h-32" oninput="adjustInputHeight(this)"></textarea>
-                <button onclick="dispatchTransaction()" class="p-2.5 md:p-3 bg-emerald-600 text-white rounded-xl shadow-lg"><i data-lucide="send" class="w-5 h-5"></i></button>
-            </div>
-        </footer>
-    </div>
-
-    <script>
-        function setAppHeight() { document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`); }
-        window.addEventListener('resize', setAppHeight); setAppHeight();
-        let applicationState = { threads: [], activeThreadId: null, currentPersonality: 'standard', modifiers: { optimize: false, matrix: false } };
-
-        window.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); mermaid.initialize({ startOnLoad: false, theme: 'dark' }); loadStateFromStorage(); });
-
-        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebarOverlay').classList.toggle('hidden'); }
-        function loadStateFromStorage() { const cache = localStorage.getItem('nexus_threads'); if (cache) { applicationState.threads = JSON.parse(cache); if (applicationState.threads.length > 0) switchToThread(applicationState.threads[0].id); else createNewChat(); } else createNewChat(); renderSidebarThreads(); }
-        function persistStateToStorage() { localStorage.setItem('nexus_threads', JSON.stringify(applicationState.threads)); renderSidebarThreads(); }
-        function createNewChat() { const id = 'thread_' + Date.now(); applicationState.threads.unshift({ id, title: 'New Thread', history: [] }); persistStateToStorage(); switchToThread(id); if(window.innerWidth < 768) toggleSidebar(); }
-        function switchToThread(id) { applicationState.activeThreadId = id; document.querySelectorAll('.thread-row').forEach(el => el.classList.remove('bg-gray-800', 'border-emerald-500/40')); if(document.getElementById(id)) document.getElementById(id).classList.add('bg-gray-800', 'border-emerald-500/40'); renderTimelineHistory(applicationState.threads.find(t => t.id === id)); }
-        function clearCurrentChatMemory() { const thread = applicationState.threads.find(t => t.id === applicationState.activeThreadId); if(thread) { thread.history = []; thread.title = "Memory Erased"; persistStateToStorage(); renderTimelineHistory(thread); } if(window.innerWidth < 768) toggleSidebar(); }
-
-        function renderSidebarThreads() {
-            const c = document.getElementById('chatListContainer'); c.innerHTML = '';
-            applicationState.threads.forEach(t => { c.innerHTML += `<div id="${t.id}" class="thread-row flex justify-between p-3 rounded-xl text-xs cursor-pointer border border-transparent hover:bg-gray-800 ${t.id === applicationState.activeThreadId ? 'bg-gray-800 border-emerald-500/40' : ''}" onclick="switchToThread('${t.id}')"><span class="truncate text-gray-300">${t.title}</span><button onclick="event.stopPropagation(); applicationState.threads = applicationState.threads.filter(x=>x.id!=='${t.id}'); persistStateToStorage(); if(applicationState.activeThreadId==='${t.id}') createNewChat();" class="text-gray-500 hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>`; });
-            lucide.createIcons();
-        }
-
-        function renderTimelineHistory(thread) {
-            const timeline = document.getElementById('chatTimeline'); const empty = document.getElementById('emptyState');
-            if(!thread || thread.history.length === 0) { timeline.innerHTML = ''; timeline.appendChild(empty); empty.classList.remove('hidden'); return; }
-            empty.classList.add('hidden'); timeline.innerHTML = '';
-            thread.history.forEach(i => {
-                const isUser = i.role === 'user';
-                let content = i.content.replace(/
-http://googleusercontent.com/immersive_entry_chip/0
-
----
-
-### Step 3: Deployment & The Environment Variable
-
-Because you now have a Node.js backend, the Render setup is slightly different.
-
-1. **Upload to GitHub:** Upload your entire `nexus-backend` folder (containing the `package.json`, `server.js`, and `public` folder) to a new GitHub repository just like before.
-2. **Render Dashboard:** Go to Render.com and click **New +**.
-3. **Select "Web Service" (IMPORTANT):** Do *not* select "Static Site" this time. You must select **Web Service** because you are running a Node.js server.
-4. Connect your GitHub repository.
-5. Fill in the settings exactly like this:
-   * **Name:** `nexus-secure` (or whatever you like)
-   * **Language:** `Node`
-   * **Branch:** `main`
-   * **Build Command:** `npm install`
-   * **Start Command:** `npm start`
-6. **Environment Variables:** This is the most crucial part! Scroll down to the Environment Variables section and click **Add Environment Variable**.
-   * **Key:** `GEMINI_API_KEY` (Must be all caps, exactly like this).
-   * **Value:** *(Paste your actual Google Gemini API key here)*.
-7. Click **Create Web Service**.
-
-Render will now boot up your secure server. Your API key is safely locked inside Render's vault. When a user clicks your link, they can chat immediately without ever knowing what your API key is!
-
-What specific audience or community are you planning to share this link with first?
+<body class="bg
